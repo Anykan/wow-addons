@@ -1,4 +1,5 @@
--- Minimap.lua — Minimap-Button: Linksklick ein-/ausblenden, Rechtsklick Fenster fixieren, Ziehen verschiebt.
+-- Minimap.lua — Minimap-Button: Linksklick öffnet das Kompendium (Buch.lua), Rechtsklick die Einstellungen,
+-- Ziehen verschiebt. Ein-/Ausblenden der Liste geht über /twf und „Liste aktivieren“ (Nutzer 2026-11-20).
 
 local _, ns = ...
 local C = ns.Config
@@ -63,8 +64,8 @@ local function buildMinimapButton()
   end)
   mm:SetScript('OnDragStop', function(self) self:SetScript('OnUpdate', nil) end)
   mm:SetScript('OnClick', function(self, button)
-    -- Rechtsklick: Einstellungen öffnen/schließen (Nutzerwunsch 2026-10-17, vorher Menü "fixieren")
-    if button == 'RightButton' then ns.toggleSettings() else ns.toggleWindow() end
+    -- Rechtsklick: Einstellungen (Nutzer 2026-10-17); Linksklick: Kompendium (Nutzer 2026-11-20, vorher ein/aus)
+    if button == 'RightButton' then ns.toggleSettings() else ns.toggleBook() end
   end)
   mm:SetScript('OnEnter', function(self)
     GameTooltip:SetOwner(self, 'ANCHOR_LEFT')

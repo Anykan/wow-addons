@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: TWF Buch-Test
+## Notes: Prototyp: Anleitung für Threat Wall Forever als Buch. Öffnen mit /twfbuch
+## Author: Anykan
+## Version: 0.2-test
+
+Locales\enUS.lua
+Locales\deDE.lua
+Locales\esES.lua
+Locales\frFR.lua
+TWFBuchTest.lua

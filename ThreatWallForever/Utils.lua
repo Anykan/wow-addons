@@ -105,6 +105,19 @@ end
 -- Chat und Spiel-Optionen -----------------------------------------------------------------
 
 -- Chat-Zeile mit Addon-Präfix und optionalem Code (siehe Config.CODES)
+-- Spiel-Variable als Schalter lesen/setzen: { name = 'cvar', bit = n } (Bitfeld) oder nur ein Name
+function ns.cvarOn(cv)
+  if type(cv) == 'string' then return GetCVar(cv) == '1' end
+  if cv.bit and GetCVarBitfield then return GetCVarBitfield(cv.name, cv.bit) == true end
+  return GetCVar(cv.name) == '1'
+end
+
+function ns.setCvarOn(cv, on)
+  if type(cv) == 'string' then SetCVar(cv, on and '1' or '0') return end
+  if cv.bit and SetCVarBitfield then SetCVarBitfield(cv.name, cv.bit, on) return end
+  SetCVar(cv.name, on and '1' or '0')
+end
+
 function ns.say(msg, codeKey)
   local tag = codeKey and ('[' .. C.CODES[codeKey] .. '] ') or ''
   DEFAULT_CHAT_FRAME:AddMessage(C.PREFIX .. tag .. msg)

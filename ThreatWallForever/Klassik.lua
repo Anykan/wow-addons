@@ -134,6 +134,8 @@ local function buildRow(win, i)
   row.name:SetWordWrap(false)
 
   row.glow = ns.createGlow(row, K.HOLDER_GLOW)
+  -- über den Balken legen, sonst verdeckt dessen Rahmengrafik die Oberkante (Bug B8)
+  row.glow:SetFrameLevel(row.bar:GetFrameLevel() + K.HOLDER_GLOW.LEVEL)
   win.rows[i] = row
   return row
 end

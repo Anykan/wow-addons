@@ -30,6 +30,7 @@ Die spanische und die französische Übersetzung wurden noch **nicht von Mutters
 3. Regeln:
    - Den **Schlüssel** links (`MENU_LOCK`) nie ändern.
    - **`%s`**, **`%d`** und **`\n`** (Zeilenumbruch) müssen erhalten bleiben – gleiche Anzahl wie in `enUS.lua`.
+   - Kompendium (`BOOK_…`): **`{SCHLÜSSEL}`** (z. B. `{MENU_SHOW_ALL}`) und **`{name}`** nicht übersetzen – dort setzt das Spiel den passenden Text ein. **`*…*`** markiert rote Schrift; die Sternchen bleiben stehen.
    - Keine geraden Anführungszeichen `"` im Text. Stattdessen „…“, “…” oder «…» benutzen.
    - Kurze Texte (Knöpfe, Spaltenköpfe wie `STATE_…`, `TAB_…`, `ROLE_…`) möglichst kurz halten – der Platz im Fenster ist begrenzt.
    - Begriffe so wählen, wie Spieler sie in deiner Sprache benutzen (z. B. „Aggro“, „Tank“, „DPS“).
@@ -69,6 +70,7 @@ Open an [issue “Improve translation”](https://github.com/Anykan/wow-addons/i
 3. Rules:
    - Never change the **key** on the left (`MENU_LOCK`).
    - **`%s`**, **`%d`** and **`\n`** (line break) must stay – same number as in `enUS.lua`.
+   - Compendium (`BOOK_…`): do **not** translate **`{KEY}`** (e.g. `{MENU_SHOW_ALL}`) or **`{name}`** – the game fills in the matching text. **`*…*`** marks red text; keep the asterisks.
    - No straight quotes `"` inside the text. Use “…”, „…“ or «…» instead.
    - Keep short texts short (buttons, column headers like `STATE_…`, `TAB_…`, `ROLE_…`) – space in the window is limited.
    - Use the words players actually use in your language (e.g. “aggro”, “tank”, “DPS”).

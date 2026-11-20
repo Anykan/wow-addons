@@ -28,6 +28,9 @@ local function slash(msg)
   elseif cmd == 'news' then
     -- 'news welcome' (Entwickler, nicht in der Hilfe): Ansicht wie bei der ersten Installation
     if arg == 'welcome' then ns.showNews(true) else ns.showNews(false, ns.VERSION) end
+  elseif cmd == 'buch' or cmd == 'book' then
+    -- Kompendium öffnen/schließen (Nutzer 2026-11-20; „book“ für andere Sprachen)
+    ns.toggleBook()
   elseif cmd == 'hint' then
     ns.checkGameOptions(true)
   elseif cmd == '' then

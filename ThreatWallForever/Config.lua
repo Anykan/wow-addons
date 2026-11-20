@@ -40,6 +40,7 @@ C.CODES = {
   MERGED = '023',        -- Debug: doppelte Listenzeile zusammengeführt (Bug B2)
   BAR = '024',           -- Debug: Fokus-/Ziel-Leiste (andocken, Symbole)
   VERSION = '025',       -- Debug: Versionscheck (gesendet)
+  BOOK = '026',          -- Debug: Kompendium (Seite läuft über)
 }
 
 -- Gespeicherte Einstellungen (SavedVariables): Standardwerte -----------------------
@@ -93,6 +94,8 @@ C.DEFAULTS = {
   healthPct = true,          -- an = Leben in % rechts im Balken, aus = Restleben als Zahl (Anforderung AA)
   plateLead = false,         -- Tank-Modus: Vorsprung vor Platz 2 statt Aggro-% im Balken (Anforderung Z)
   listLead = true,           -- Tank-Modus: Vorsprung statt Aggro-% in der Liste (Anforderung Z); Standard an seit 0.5.2
+  plateStackGap = 1.8,       -- Abstand gestapelter Nameplates (Spiel-Variable nameplateOverlapV, Nutzer 2026-11-20)
+  plateOverlap = 'default',  -- überlappende Nameplates: 'default' | 'stack' (Spiel-Variable) (I31/I32, Nutzer 2026-11-20)
   plateShared = true,        -- an = eine Tabelle für alle Modi, aus = je eine für Tank/DD/Heal (Anforderung V)
   plateDebuffs = 'off',      -- Debuffleiste an TWF-Nameplates: 'off', 'on' (C.DEBUFF_MODES, I23)
   plateDebuffPos = 'above',  -- Debuffleiste über oder unter dem Balken: 'above', 'below' (I25)
@@ -187,6 +190,32 @@ C.DEBUFF_MODES = { 'off', 'on' }
 C.DEBUFF_MODE_LABEL = { off = 'DEBUFFS_OFF', on = 'DEBUFFS_ON' }
 -- Position der Debuffleiste (I25, Spieler-Anfrage 2026-11-08)
 C.DEBUFF_POS = { 'above', 'below' }
+-- Überlappende Nameplates (Reiter Allgemein): Standard | Gestapelt. „Vordergrund“ (größtes Problem vorn)
+-- wieder entfernt: Blizzard blockiert im Kampf, dass Addons die Ebene der Nameplates ändern (Test 2026-11-20).
+C.PLATE_OVERLAP = { 'default', 'stack' }
+C.PLATE_OVERLAP_LABEL = { default = 'OVERLAP_DEFAULT', stack = 'OVERLAP_STACK' }
+-- Blizzards „Namensplaketten stapeln“ ist im Forever-Client eine Mehrfachauswahl (Feindliche/Freundliche
+-- Einheiten), gespeichert als Bitfeld nameplateStackingTypes (getestet 2026-11-20; nameplateMotion gibt es
+-- dort nicht). TWF schaltet nur das Bit „Feindliche Einheiten“ (Enum.NamePlateStackType.Enemy = 1).
+-- Mit Blizzards Standardabständen rücken die Nameplates nur leicht auseinander; mit diesen Werten
+-- liegen sie sauber untereinander (Test Nutzer 2026-11-20: „deutlich sichtbar“). TWF merkt sich die
+-- vorherigen Werte (db.plateStackSaved) und stellt sie beim Abwählen von „Gestapelt“ wieder her.
+-- Wert als Text = Schlüssel in ns.db (vom Spieler einstellbar, Regler „Abstand“)
+C.PLATE_STACK_EXTRA = { nameplateOverlapV = 'plateStackGap', nameplateOverlapH = 1.0, nameplateMotionSpeed = 0.1 }
+-- Vorschau „Gestapelt“ unter der Auswahl (Nutzer 2026-11-20): zwei Beispiel-Balken im Abstand des Reglers
+C.PLATE_STACK_PREVIEW = {
+  HEIGHT = 104,                -- Höhe des Vorschau-Kastens
+  PAD = 6,                     -- Innenabstand
+  UNIT_H = 24,                 -- Höhe einer Nameplate (Name + Balken) bei Abstand 100 %
+  BAR_W = 110, BAR_H = 10,     -- Balken wie die TWF-Nameplate
+  SHIFT_X = 22,                -- zweite Nameplate leicht seitlich versetzt (sie würde sonst überlappen)
+  HEALTH = 0.7,                -- Füllung der Beispiel-Balken
+  BG = { 0, 0, 0, 0.35 },
+}
+C.PLATE_STACK_CVAR = {
+  name = 'nameplateStackingTypes',
+  bit = Enum and Enum.NamePlateStackType and Enum.NamePlateStackType.Enemy or 1,
+}
 C.DEBUFF_POS_LABEL = { above = 'DEBUFF_POS_ABOVE', below = 'DEBUFF_POS_BELOW' }
 -- Blizzard setzt Position und Größe seiner Leiste nach dem Kampf zurück (Test 2026-11-08) →
 -- TWF setzt beides in jedem Takt neu. GetPoint ist auf Nameplates gesperrt, deshalb kann TWF
@@ -314,6 +343,7 @@ C.ROW = {
     COLOR = { 0.55, 0.85, 1 }, -- hell blau-weiß, hebt sich von der Ampel ab
     EDGE = 2,                  -- Rahmenstärke in px
     INSET = 0,                 -- Rahmen liegt auf dem Zeilenrand
+    LEVEL = 3,                 -- Ebenen über dem Balken: dessen Rahmengrafik ragt sonst über den Rahmen (Bug B8)
     ALPHA_FROM = 1,            -- Pulsieren: Deckkraft von …
     ALPHA_TO = 0.4,            -- … bis
     DURATION = 0.7,            -- Sekunden pro Pulsschritt
@@ -335,6 +365,24 @@ C.BACKDROP = {
 }
 
 -- Minimap-Button ------------------------------------------------------------------------
+
+-- Kompendium: die Anleitung als Buch (Buch.lua, Anforderung AP). Weitere Feinmaße (Lesezeichen,
+-- Eselsohren, Einband) stehen als benannte Werte direkt in Buch.lua.
+C.BOOK = {
+  BORDER = 26, TOPM = 44, BOTM = 24,  -- Lederrand links/rechts, oben (Titel), unten
+  PAGE_W = 360, PAGE_H = 400,         -- eine Buchseite
+  PAD = 28,                           -- Textabstand zum Seitenrand
+  FLIP_SECONDS = 0.6,                 -- Dauer des Umblätterns
+  PAGE_NUMBER_SPACE = 30,             -- unten frei für die Seitenzahl
+  INK = { 0.23, 0.16, 0.10 },         -- Tinte: Fließtext
+  HEAD = { 0.36, 0.22, 0.07 },        -- Tinte: Überschriften
+  FADED = { 0.42, 0.34, 0.25 },       -- Tinte: blass (Hinweise, Linien)
+  GOLD = { 0.93, 0.78, 0.42 },        -- Titel auf dem Leder
+  -- leere Seiten: Emblem vom Einband als Wasserzeichen (Media/Watermark.tga, Nutzer 2026-11-20)
+  WATERMARK_SIZE = 230, WATERMARK_Y = 10, WATERMARK_ALPHA = 0.35,
+  -- Version unten mittig auf dem Einband (gleicher Versatz wie der Titel, der Buchrücken liegt links)
+  COVER_VERSION_SIZE = 15, COVER_VERSION_X = 13, COVER_VERSION_Y = 44,
+}
 
 C.MINIMAP = {
   NAME = 'ThreatWallForeverMinimapButton',
@@ -486,12 +534,16 @@ C.VERSIONCHECK = {
 
 C.NEWS = {
   NAME = 'ThreatWallForeverNews',
-  WIDTH = 440, HEIGHT = 380,
+  WIDTH = 500, HEIGHT = 420,     -- etwas größer, seit die Schrift größer ist (Nutzer 2026-11-20)
+  -- Schriften (Nutzer 2026-11-20: „Schrift etwas zu klein“ → eine Stufe größer)
+  FONT_TITLE = 'GameFontNormalLarge',   -- Willkommen-Überschrift, Versions-Überschrift
+  FONT_HEAD = 'GameFontNormal',         -- Zwischenüberschriften, Neu/Geändert/Behoben
+  FONT_TEXT = 'GameFontHighlight',      -- Fließtext und Stichpunkte
   OFFSET_Y = 60,                  -- über der Bildschirmmitte
   -- Versionen mit Kurzfassung (Texte NEWS_<Version> in den Locales), neueste zuerst
   HELP_ICON = 'Interface/Common/help-i',   -- Info-Symbol (blaues i) oben rechts (Tooltip: Entwickler)
   HELP_SIZE = 22, HELP_GAP = 0,
-  VERSIONS = { '0.7', '0.6', '0.5.2', '0.5.1', '0.5', '0.4', '0.3', '0.2', '0.1' },
+  VERSIONS = { '0.8', '0.7', '0.6', '0.5.2', '0.5.1', '0.5', '0.4', '0.3', '0.2', '0.1' },
   NOTE_COLOR = { 1, 0.45, 0.2 },  -- Hinweis einer Version (NEWS_<Version>_NOTE), z. B. "Spiel neu starten"
   DELAY = 2,                      -- Sekunden nach dem Login
   RETRY = 2,                      -- im Kampf / bei offenem Hinweis-Popup: erneut prüfen nach … s
@@ -699,6 +751,17 @@ C.OPTIONS = {
     { type = 'check', key = 'twfNameplates', label = 'OPT_TWF_NAMEPLATES', tip = 'TIP_TWF_NAMEPLATES' },
     { type = 'check', key = 'symbolMarks', label = 'OPT_SYMBOL_MARKS', tip = 'TIP_SYMBOL_MARKS' },
     { type = 'check', key = 'showAll', label = 'MENU_SHOW_ALL', tip = 'TIP_SHOW_ALL' },
+    -- Überlappende Nameplates (Nutzer 2026-11-20): 'stack' ist Blizzards Einstellung
+    -- „Namensplaketten stapeln“ → Feindliche Einheiten (C.PLATE_STACK_CVAR)
+    -- (zeigt immer den Stand im Spiel), Knöpfe in eigener Zeile unter dem Text (below)
+    { type = 'choice', key = 'plateOverlap', label = 'OPT_PLATE_OVERLAP', tip = 'TIP_PLATE_OVERLAP',
+      choices = C.PLATE_OVERLAP, choiceLabels = C.PLATE_OVERLAP_LABEL, below = true,
+      cvarChoice = { cvar = C.PLATE_STACK_CVAR, value = 'stack', extra = C.PLATE_STACK_EXTRA, saveKey = 'plateStackSaved' } },
+    -- Abstand der gestapelten Nameplates (wirkt nur bei „Gestapelt“, im Kampf nicht umstellbar)
+    -- nur sichtbar, solange gestapelt wird: Vorschau mit zwei Balken, darunter der Abstand
+    { type = 'stackpreview', showIf = { fn = function() return ns.cvarOn(C.PLATE_STACK_CVAR) end } },
+    { type = 'slider', key = 'plateStackGap', label = 'OPT_STACK_GAP', tip = 'TIP_STACK_GAP', min = 1, max = 2.5, step = 0.1,
+      showIf = { fn = function() return ns.cvarOn(C.PLATE_STACK_CVAR) end } },
 
     { type = 'column' },
     { type = 'section', label = 'SEC_TOOLS' },
@@ -825,7 +888,7 @@ C.CLASSIC = {
   PCT_RIGHT = -4,
   ROLE_ORDER = { TANK = 1, HEALER = 2, DAMAGER = 3, NONE = 4 },  -- feste Reihenfolge bei geheimen Werten
   -- Markierung des Aggro-Halters (ns.createGlow)
-  HOLDER_GLOW = { COLOR = { 1, 0.82, 0.2 }, EDGE = 2, INSET = 0, ALPHA_FROM = 1, ALPHA_TO = 0.5, DURATION = 0.8 },
+  HOLDER_GLOW = { COLOR = { 1, 0.82, 0.2 }, EDGE = 2, INSET = 0, LEVEL = 3, ALPHA_FROM = 1, ALPHA_TO = 0.5, DURATION = 0.8 },  -- LEVEL: über dem Balken (B8)
   -- Testzeilen (Checkbox "Testzeilen"): Name, Klasse, Rolle (C.SYMBOLS), Aggro-%, Halter, Vorsprung, Begleiter.
   -- Wiederholen sich bis "Max. Zeilen"; Begleiter-Zeilen nur mit "Begleiter auflisten".
   TEST_ROWS = {

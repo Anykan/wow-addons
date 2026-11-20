@@ -46,21 +46,25 @@ end
 
 -- Blizzard-Teil ------------------------------------------------------------------------------
 
--- Blizzards Nameplate unsichtbar machen. Der Hook hält sie unsichtbar, wenn Blizzard
--- die Deckkraft später zurücksetzt; ist der Modus aus, tut er nichts.
+-- Blizzards Nameplate unsichtbar machen (nur bei Gegnern). Der Hook hält sie unsichtbar,
+-- wenn Blizzard die Deckkraft später zurücksetzt – aber nur, solange der Frame gerade
+-- einen Gegner zeigt (twfEnemy): Blizzard benutzt dieselben Frames wieder, auch für
+-- freundliche Einheiten, und die sollen im Original sichtbar bleiben (Bug B10).
 local function hideBlizzard(uf)
   if uf.IsForbidden and uf:IsForbidden() then return end
   if not uf.twfHooked then
     uf.twfHooked = true
     hooksecurefunc(uf, 'SetAlpha', function(self, a)
-      if active() and a ~= 0 then self:SetAlpha(0) end
+      if active() and self.twfEnemy and a ~= 0 then self:SetAlpha(0) end
     end)
   end
+  uf.twfEnemy = true
   uf:SetAlpha(0)
 end
 
 local function showBlizzard(uf)
   if uf.IsForbidden and uf:IsForbidden() then return end
+  uf.twfEnemy = false
   uf:SetAlpha(1)
 end
 
@@ -428,16 +432,22 @@ local function update(nameplate, targetPlate)
   if not unit or not uf then return end
   if not active() then return end
 
-  hideBlizzard(uf)
-
   local okH, hostile = pcall(UnitCanAttack, 'player', unit)
   if not (okH and hostile) then
-    -- Spieler und freundliche Einheiten: Blizzard unsichtbar, keine TWF-Nameplate
+    -- Spieler und freundliche Einheiten: Blizzards Original bleibt sichtbar, keine
+    -- TWF-Nameplate (Bug B10, Nutzer 2026-11-20). Nur beim Wechsel einmal zurückstellen,
+    -- sonst bliebe Blizzards eigenes Abblenden wirkungslos.
+    if uf.twfEnemy ~= false then
+      showBlizzard(uf)
+      setCastbar(uf, false)
+      setAuras(uf, false)
+    end
     hidePlate(nameplate)
     setRaidIcon(uf, false)
     restoreRaidIcon(uf)
     return
   end
+  hideBlizzard(uf)
   setRaidIcon(uf, true)
 
   -- Ziel per Frame-Vergleich erkennen: liest keinen geheimen Wert

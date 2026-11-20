@@ -25,10 +25,47 @@ end
 -- Werte lesen/schreiben: gespeicherte Einstellung (key) oder Laufzeit-Zustand (state)
 local function getValue(opt)
   if opt.state then return ns.state[opt.state] end
+  -- cvarChoice: ein Auswahlwert ist eine Spiel-Variable (z. B. Gestapelt = Namensplaketten stapeln);
+  -- ist sie im Spiel an, zeigt die Auswahl diesen Wert, egal was gespeichert ist
+  local cc = opt.cvarChoice
+  if cc then
+    if ns.cvarOn(cc.cvar) then return cc.value end
+    local v = ns.db[opt.key]
+    for _, c in ipairs(opt.choices) do
+      if c == v and c ~= cc.value then return v end
+    end
+    return opt.choices[1]
+  end
   return ns.db[opt.key]
 end
 
 local function setValue(opt, v)
+  local cc = opt.cvarChoice
+  if cc then
+    local want = (v == cc.value)
+    if ns.cvarOn(cc.cvar) ~= want then
+      -- Spiel-Variable: im Kampf nicht umstellen
+      if InCombatLockdown() then ns.say(L.HINT_IN_COMBAT, 'GAME_OPTIONS') return end
+      ns.setCvarOn(cc.cvar, want)
+    end
+    -- weitere Spiel-Variablen mitsetzen (cc.extra); vorherige Werte merken und beim Abwählen zurück
+    if cc.extra and not InCombatLockdown() then
+      local db = ns.db
+      if want then
+        if not db[cc.saveKey] then
+          db[cc.saveKey] = {}
+          for name in pairs(cc.extra) do db[cc.saveKey][name] = GetCVar(name) end
+        end
+        for name, value in pairs(cc.extra) do
+          if type(value) == 'string' then value = db[value] end   -- Wert aus den Einstellungen
+          SetCVar(name, value)
+        end
+      elseif db[cc.saveKey] then
+        for name, value in pairs(db[cc.saveKey]) do SetCVar(name, value) end
+        db[cc.saveKey] = nil
+      end
+    end
+  end
   if opt.state then ns.state[opt.state] = v else ns.db[opt.key] = v end
 end
 
@@ -48,6 +85,10 @@ local function afterChange(opt, v)
   -- Warnung live vorführen (Nutzer 2026-11-08): Kanal oder Ton an → Ton einmal,
   -- Randfarbe/Deckkraft oder Rand an → Rand zeigen
   local k = opt.key
+  -- Abstand gestapelter Nameplates: gleich anwenden, wenn gestapelt wird (nicht im Kampf)
+  if k == 'plateStackGap' and ns.cvarOn(C.PLATE_STACK_CVAR) then
+    if InCombatLockdown() then ns.say(L.HINT_IN_COMBAT, 'GAME_OPTIONS') else SetCVar('nameplateOverlapV', v) end
+  end
   if k == 'soundChannel' or (k == 'sound' and v) then
     ns.playAlert(true)
   elseif k == 'edgeColor' or k == 'edgeAlpha' or (k == 'edgeFlash' and v) then
@@ -225,9 +266,11 @@ end
 -- Auswahl im Stil der Rollen-Knöpfe (opt.choices, Texte aus opt.choiceLabels), rechtsbündig;
 -- Knopfbreite nach Text, weil die Texte je Sprache verschieden lang sind
 local function buildChoice(parent, opt, y)
-  local row = newRow(parent, y, S.ROW_H)
+  -- opt.below: Text oben, Knöpfe in einer zweiten Zeile darunter (für drei lange Knöpfe)
+  local h = opt.below and S.ROW_H * 2 or S.ROW_H
+  local row = newRow(parent, y, h)
   local label = row:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-  label:SetPoint('LEFT')
+  if opt.below then label:SetPoint('TOPLEFT', 0, -(S.ROW_H - 12) / 2) else label:SetPoint('LEFT') end
   label:SetText(L[opt.label])
   -- opt.class (z. B. 'PALADIN'): Text in der Klassenfarbe (Klassenfähigkeiten, Nutzer 2026-11-08)
   local cc = opt.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[opt.class]
@@ -254,6 +297,8 @@ local function buildChoice(parent, opt, y)
     local btn = ns.makeFlatButton(row, L[opt.choiceLabels[value]])
     if prev then
       btn:SetPoint('RIGHT', prev, 'LEFT', -D.BUTTON_GAP, 0)
+    elseif opt.below then
+      btn:SetPoint('BOTTOMRIGHT', row, 'BOTTOMRIGHT', opt.shift or S.CHOICE_SHIFT, 2)
     else
       btn:SetPoint('RIGHT', row, 'RIGHT', opt.shift or S.CHOICE_SHIFT, 0)
     end
@@ -282,7 +327,7 @@ local function buildChoice(parent, opt, y)
     btn:SetScript('OnLeave', hideTip)
   end
   updaters[#updaters + 1] = update
-  return y - S.ROW_H
+  return y - h
 end
 
 local function buildSlider(parent, opt, y)
@@ -378,7 +423,45 @@ local function buildSpacer(_, _, y)
   return y - S.ROW_H
 end
 
+-- Vorschau „Gestapelt“: zwei Beispiel-Nameplates (rot, gelb), die zweite um den eingestellten
+-- Abstand (plateStackGap) nach oben versetzt – so sieht man, wie weit sie auseinanderliegen
+local function buildStackPreview(parent, _, y)
+  local PV = C.PLATE_STACK_PREVIEW
+  local box = CreateFrame('Frame', nil, parent)
+  box:SetPoint('TOPLEFT', 0, y)
+  box:SetPoint('RIGHT', parent, 'RIGHT')
+  box:SetHeight(PV.HEIGHT)
+  local bg = box:CreateTexture(nil, 'BACKGROUND')
+  bg:SetAllPoints()
+  bg:SetColorTexture(unpack(PV.BG))
+  local function plate(color)
+    local f = CreateFrame('Frame', nil, box)
+    f:SetSize(PV.BAR_W, PV.UNIT_H)
+    local bar = ns.makeCastBar(f)
+    bar:SetSize(PV.BAR_W, PV.BAR_H)
+    bar:SetPoint('BOTTOM')
+    bar:SetMinMaxValues(0, 1)
+    bar:SetValue(PV.HEALTH)
+    ns.tintCastBar(bar, color)
+    local name = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+    name:SetPoint('BOTTOM', bar, 'TOP', 0, C.NAMEPLATES.NAME_Y)
+    name:SetText(L.PREVIEW_NAME)
+    return f
+  end
+  local low = plate(C.COLOR.red)
+  local high = plate(C.COLOR.yellow)
+  low:SetPoint('BOTTOM', box, 'BOTTOM', -PV.SHIFT_X / 2, PV.PAD)
+  local function update()
+    high:ClearAllPoints()
+    high:SetPoint('BOTTOM', low, 'BOTTOM', PV.SHIFT_X, PV.UNIT_H * (ns.db.plateStackGap or 1))
+  end
+  update()
+  updaters[#updaters + 1] = update
+  return y - PV.HEIGHT
+end
+
 local BUILDERS = {
+  stackpreview = buildStackPreview,
   section = buildSection,
   spacer = buildSpacer,
   check = buildCheck,
@@ -709,6 +792,7 @@ end
 -- Einstellung key den Wert value hat (z. B. Fenster-Einstellungen nur bei "Klassisch", AI)
 local function optionVisible(opt)
   local s = opt.showIf
+  if s and s.fn then return s.fn() end
   return not s or ns.db[s.key] == s.value
 end
 

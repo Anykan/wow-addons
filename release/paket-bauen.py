@@ -3,7 +3,7 @@
 Aufruf (im Ordner wow-addons):  python release/paket-bauen.py ThreatWallForever
 
 Ins Paket kommen nur die Dateien, die das Spiel braucht: alle in der TOC gelisteten
-Lua-Dateien, die TOC selbst und die LICENSE. Doku (.md, .html) bleibt draußen.
+Lua-Dateien, die TOC selbst, Media/ (Texturen) und die LICENSE. Doku (.md, .html) bleibt draußen.
 Die Version kommt aus der TOC (## Version).
 """
 import glob
@@ -34,6 +34,10 @@ if extra:
     sys.exit(f'FEHLER: Lua-Dateien im Ordner, die nicht in der TOC stehen: {extra}')
 
 files = [f'{addon}/{f}' for f in lua] + [toc_path]
+# Texturen (z. B. TWF-Kompendium: Media/*.tga) gehören ins Paket, sonst fehlen sie im Spiel
+for f in sorted(glob.glob(f'{addon}/Media/*')):
+    if os.path.isfile(f) and f.lower().endswith(('.tga', '.blp', '.png', '.ogg', '.mp3', '.ttf')):
+        files.append(f.replace(os.sep, '/'))
 if os.path.exists(f'{addon}/LICENSE'):
     files.append(f'{addon}/LICENSE')
 

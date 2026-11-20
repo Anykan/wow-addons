@@ -90,6 +90,8 @@ local function buildRow(i)
 
   -- Pulsierender Rahmen um die Zeile deines aktuellen Ziels (gemeinsam mit den Nameplates)
   row.glow = ns.createGlow(row, ROW.GLOW)
+  -- über den Balken legen, sonst verdeckt dessen Rahmengrafik die Oberkante (Bug B8)
+  row.glow:SetFrameLevel(row.bar:GetFrameLevel() + ROW.GLOW.LEVEL)
 
   ns.rows[i] = row
   return row

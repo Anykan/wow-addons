@@ -47,22 +47,22 @@ local function fillContent(welcome, lastSeen)
   if welcome then
     -- Allgemein gehalten (Nutzer 2026-10-18): Dank → was TWF kann → So geht's los → Ideen
     local gold = hex(C.TITLE_COLOR)
-    y = addLine(gold .. L.NEWS_W_TITLE .. '|r', 'GameFontNormalLarge', y)
-    y = addLine(L.NEWS_W_THANKS, 'GameFontHighlight', y, NW.HEAD_GAP)
-    y = addLine(L.NEWS_W_INTRO, 'GameFontHighlight', y, NW.SECTION_GAP)
+    y = addLine(gold .. L.NEWS_W_TITLE .. '|r', NW.FONT_TITLE, y)
+    y = addLine(L.NEWS_W_THANKS, NW.FONT_TEXT, y, NW.HEAD_GAP)
+    y = addLine(L.NEWS_W_INTRO, NW.FONT_TEXT, y, NW.SECTION_GAP)
     for i, c in ipairs(NW.WELCOME_COLORS) do
       local text = hex(c) .. L['NEWS_W_P' .. i .. '_T'] .. '|r – ' .. L['NEWS_W_P' .. i]
-      y = addLine(text, 'GameFontHighlightSmall', y, i == 1 and NW.SECTION_GAP or NW.HEAD_GAP)
+      y = addLine(text, NW.FONT_TEXT, y, i == 1 and NW.SECTION_GAP or NW.HEAD_GAP)
     end
-    y = addLine(gold .. L.NEWS_W_START .. '|r', 'GameFontNormal', y, NW.SECTION_GAP)
+    y = addLine(gold .. L.NEWS_W_START .. '|r', NW.FONT_HEAD, y, NW.SECTION_GAP)
     local function icon(atlas) return string.format('|A:%s:%d:%d|a', atlas, NW.ICON_SIZE, NW.ICON_SIZE) end
     local s1 = string.format(L.NEWS_W_S1, icon(C.SYMBOLS.TANK), icon(C.SYMBOLS.DAMAGER), icon(C.SYMBOLS.HEALER))
     for _, s in ipairs({ s1, L.NEWS_W_S2 }) do
-      y = addLine(NW.BULLET .. s, 'GameFontHighlightSmall', y, NW.HEAD_GAP)
+      y = addLine(NW.BULLET .. s, NW.FONT_TEXT, y, NW.HEAD_GAP)
     end
     -- Rückmeldung über CurseForge
-    y = addLine(gold .. L.NEWS_W_IDEAS .. '|r', 'GameFontNormal', y, NW.SECTION_GAP)
-    y = addLine(L.NEWS_W_IDEAS_TEXT, 'GameFontHighlightSmall', y, NW.HEAD_GAP)
+    y = addLine(gold .. L.NEWS_W_IDEAS .. '|r', NW.FONT_HEAD, y, NW.SECTION_GAP)
+    y = addLine(L.NEWS_W_IDEAS_TEXT, NW.FONT_TEXT, y, NW.HEAD_GAP)
     -- Erste Installation: nur die Beschreibung, keine Versionsliste (Nutzer 2026-10-18)
     content:SetHeight(-y + D.PADDING)
     return
@@ -85,18 +85,18 @@ local function fillContent(welcome, lastSeen)
     local isNew = not welcome and (seenIdx and i < seenIdx or (not seenIdx and i == 1))
     local head = hex(C.TITLE_COLOR) .. string.format(L.NEWS_VERSION, v) .. '|r'
     if isNew then head = head .. '  ' .. hex(NW.NEW_COLOR) .. L.NEWS_NEW .. '|r' end
-    y = addLine(head, 'GameFontNormal', y)
+    y = addLine(head, NW.FONT_TITLE, y)
     -- Hinweis direkt unter dem Kopf, auffällig (z. B. "Spiel komplett neu starten" bei 0.6)
     local note = L[newsKey(v, 'NOTE')]
-    if note then y = addLine(hex(NW.NOTE_COLOR) .. note .. '|r', 'GameFontHighlightSmall', y, NW.HEAD_GAP) end
+    if note then y = addLine(hex(NW.NOTE_COLOR) .. note .. '|r', NW.FONT_TEXT, y, NW.HEAD_GAP) end
     for _, sec in ipairs(NW.SECTIONS) do
       local text = L[newsKey(v, sec.key)]
       if text then
-        y = addLine(hex(sec.color) .. L['NEWS_SEC_' .. sec.key] .. '|r', 'GameFontNormalSmall', y, NW.HEAD_GAP, NW.SECTION_INDENT)
+        y = addLine(hex(sec.color) .. L['NEWS_SEC_' .. sec.key] .. '|r', NW.FONT_HEAD, y, NW.HEAD_GAP, NW.SECTION_INDENT)
         for item in (text .. '\n'):gmatch('(.-)\n') do
           local a, b = item:match('^(.-)' .. NW.DASH .. '(.*)$')
           local line = a and (kw .. a .. '|r' .. txt .. NW.DASH .. b .. '|r') or (txt .. item .. '|r')
-          y = addLine(NW.BULLET .. line, 'GameFontHighlightSmall', y, NW.HEAD_GAP / 2, NW.ITEM_INDENT)
+          y = addLine(NW.BULLET .. line, NW.FONT_TEXT, y, NW.HEAD_GAP / 2, NW.ITEM_INDENT)
         end
       end
     end
