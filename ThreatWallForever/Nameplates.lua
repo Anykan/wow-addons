@@ -29,6 +29,7 @@
 local _, ns = ...
 local C = ns.Config
 local N = C.NAMEPLATES
+local LV = N.LVL
 
 local fallbackWarned = false   -- Debug-Hinweis "Lebensleiste nicht gefunden" nur einmal
 local threatSecretSeen = false -- Debug-Hinweis "Aggro-% geheim" nur einmal
@@ -201,7 +202,64 @@ local function createPlate(parent)
   -- Name über dem Balken
   p.name = p:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
   p.name:SetPoint('BOTTOM', p, 'TOP', 0, N.NAME_Y)
+
+  -- Mob-Stufe im Kästchen rechts am Balken (I56). Kind des Balkens: verschwindet mit ihm
+  -- (Nur-Name-Zustand) und übernimmt seine Deckkraft.
+  local lv = CreateFrame('Frame', nil, bar)
+  lv:SetPoint('TOPLEFT', bar, 'TOPRIGHT', LV.GAP, LV.PAD_Y)
+  lv:SetPoint('BOTTOMLEFT', bar, 'BOTTOMRIGHT', LV.GAP, -LV.PAD_Y)
+  lv:SetWidth(LV.W)
+  lv.border = lv:CreateTexture(nil, 'BACKGROUND')
+  lv.border:SetAllPoints()
+  lv.bg = lv:CreateTexture(nil, 'BORDER')
+  lv.bg:SetPoint('TOPLEFT', LV.EDGE, -LV.EDGE)
+  lv.bg:SetPoint('BOTTOMRIGHT', -LV.EDGE, LV.EDGE)
+  lv.bg:SetColorTexture(unpack(LV.BG))
+  lv.text = lv:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+  lv.text:SetPoint('CENTER', 0, 0)
+  lv:Hide()
+  p.lvl = lv
   return p
+end
+
+-- Kästchen füllen: Text, Textfarbe, Rahmenfarbe (Spiel und Vorschau)
+local function paintLevel(p, level, class)
+  local lv = p.lvl
+  if level == nil or level < 0 or class == 'worldboss' then
+    lv.text:SetText(LV.BOSS_TEXT)
+    lv.text:SetTextColor(unpack(LV.BOSS_COLOR))
+  else
+    lv.text:SetFormattedText(LV.FORMAT, level)
+    local c = GetCreatureDifficultyColor and GetCreatureDifficultyColor(level)
+    if c then lv.text:SetTextColor(c.r, c.g, c.b) else lv.text:SetTextColor(unpack(C.WHITE)) end
+  end
+  local b = LV.BORDER
+  if class == 'elite' or class == 'worldboss' then b = LV.ELITE
+  elseif class == 'rare' or class == 'rareelite' then b = LV.RARE end
+  lv.border:SetColorTexture(b[1], b[2], b[3], 1)
+  lv:Show()
+end
+
+-- Stufe und Einstufung lesen (auch im Dungeon lesbar, getestet 2026-12-04). Sollten sie
+-- doch einmal geheim sein: Zahl nur weiterreichen, weiß, normaler Rahmen.
+local function fillLevel(p, unit)
+  if not ns.db.plateLevel then p.lvl:Hide() return end
+  local okL, level = pcall(UnitLevel, unit)
+  if not okL then p.lvl:Hide() return end
+  local okC, class = pcall(UnitClassification, unit)
+  local plainLevel = okL and ns.plain(level) or nil
+  local plainClass = okC and ns.plain(class) or nil
+  if level ~= nil and plainLevel == nil then
+    if pcall(p.lvl.text.SetFormattedText, p.lvl.text, LV.FORMAT, level) then
+      p.lvl.text:SetTextColor(unpack(C.WHITE))
+      p.lvl.border:SetColorTexture(LV.BORDER[1], LV.BORDER[2], LV.BORDER[3], 1)
+      p.lvl:Show()
+    else
+      p.lvl:Hide()
+    end
+    return
+  end
+  paintLevel(p, plainLevel, plainClass)
 end
 
 local function getPlate(nameplate)
@@ -370,6 +428,7 @@ function ns.paintPreviewPlate(p, cfg, stateKey)
   local hc = cfg.healthColor or C.WHITE
   p.pct:SetTextColor(hc[1], hc[2], hc[3])
   p.pct:Show()
+  if ns.db.plateLevel then paintLevel(p, PV.LEVEL, PV.LEVEL_CLASS) else p.lvl:Hide() end
   if cfg.threat then
     local v = PV.THREAT[stateKey] or 0
     if ns.db.plateLead and ns.db.role == 'tank' and stateKey == 'green' then v = PV.LEAD end
@@ -380,7 +439,7 @@ function ns.paintPreviewPlate(p, cfg, stateKey)
     p.threat:Hide()
   end
   placeName(p, false)
-  p.name:SetTextColor(unpack(C.WHITE))
+  p.name:SetTextColor(unpack(PV.NAME_COLOR))
   p.name:Show()
   paintPreviewDebuffs(p, true)
 end
@@ -483,11 +542,14 @@ local function update(nameplate, targetPlate)
   setColor(p, cfg.color)
   fill(p, unit, cfg)
   fillThreat(p, unit, cfg)
+  fillLevel(p, unit)
   placeName(p, false)
-  fillName(p, unit, false)
+  -- Auch mit Balken (z. B. nach dem Anvisieren) behält der Name die Farbe des Spiels (B13)
+  fillName(p, unit, true)
   p.name:Show()
   p:Show()
-  setCastbar(uf, isTarget)
+  -- Zauberleiste am Ziel immer, an allen anderen Gegnern mit Balken nur auf Wunsch (I57)
+  setCastbar(uf, isTarget or ns.db.castbarAll)
   setAuras(uf, aurasWanted(), p)
   placeRaidIcon(uf, p, false)
 end
@@ -575,7 +637,7 @@ local function onLogin()
 end
 
 local function onSettingChanged(key)
-  if key == 'plateLead' or key == 'healthPct' then
+  if key == 'plateLead' or key == 'healthPct' or key == 'plateLevel' or key == 'castbarAll' then
     ns.dbg('NAMEPLATES', key .. ' ' .. (ns.db[key] and 'an' or 'aus'))
     if active() then updateAll() end
     return

@@ -78,6 +78,8 @@ local ALIAS = {
     O_MINIMAP = "MENU_MINIMAP",
     O_PALADIN = "OPT_PALADIN_RF",
     O_PLATE_LEAD = "OPT_PLATE_LEAD",
+    O_PLATE_LEVEL = "OPT_PLATE_LEVEL",
+    O_CASTBAR_ALL = "OPT_CASTBAR_ALL",
     O_PLATE_OVERLAP = "OPT_PLATE_OVERLAP",
     O_STACK_GAP = "OPT_STACK_GAP",
     O_PLATE_SHARED = "OPT_PLATE_SHARED",
@@ -1236,7 +1238,7 @@ chapters = {
             B.H2("CUSTOM_PLATES")
             -- alles im Reiter Nameplates braucht die TWF-Nameplates
             B.Tip("CUSTOM_NEEDS_PLATES")
-            B.Opts({ "HEALTH_PCT", "PLATE_LEAD", "PLATE_SHARED", "DEBUFFS", "ALPHA_TARGET", "ALPHA_OCCLUDED" })
+            B.Opts({ "HEALTH_PCT", "PLATE_LEAD", "PLATE_LEVEL", "CASTBAR_ALL", "PLATE_SHARED", "DEBUFFS", "ALPHA_TARGET", "ALPHA_OCCLUDED" })
             B.H2("CUSTOM_TABLE")
             B.P("CUSTOM_TABLE_P")
             B.Opts({ "ROW_COLOR", "ROW_BLINK", "ROW_THREAT", "ROW_HEALTH", "ROW_SHOW", "RESET_COLORS" })

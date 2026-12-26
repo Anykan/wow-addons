@@ -93,6 +93,8 @@ C.DEFAULTS = {
   roleSync = false,          -- an = TWF-Rolle folgt der Gruppenrolle (Anforderung AB)
   healthPct = true,          -- an = Leben in % rechts im Balken, aus = Restleben als Zahl (Anforderung AA)
   plateLead = false,         -- Tank-Modus: Vorsprung vor Platz 2 statt Aggro-% im Balken (Anforderung Z)
+  plateLevel = true,         -- Mob-Stufe im Kästchen rechts am Balken (I56, Spieler-Wunsch 2026-12-02)
+  castbarAll = false,        -- an = Blizzards Zauberleiste an allen Gegnern mit Balken, aus = nur am Ziel (I57)
   listLead = true,           -- Tank-Modus: Vorsprung statt Aggro-% in der Liste (Anforderung Z); Standard an seit 0.5.2
   plateStackGap = 1.8,       -- Abstand gestapelter Nameplates (Spiel-Variable nameplateOverlapV, Nutzer 2026-11-20)
   plateOverlap = 'default',  -- überlappende Nameplates: 'default' | 'stack' (Spiel-Variable) (I31/I32, Nutzer 2026-11-20)
@@ -436,6 +438,21 @@ C.NAMEPLATES = {
   BAR_BG = 'ui-castingbar-background',
   BAR_BORDER = 'ui-castingbar-frame',
   PLAIN_FILL = 'Interface\\TargetingFrame\\UI-StatusBar',  -- Rückfall, falls die Atlanten fehlen
+  -- Mob-Stufe im Kästchen rechts am Balken (I56, Variante C, Nutzer 2026-12-04).
+  -- Stufe und Einstufung sind lesbar, auch im Dungeon (getestet 2026-12-04).
+  LVL = {
+    W = 22,                    -- Breite des Kästchens
+    GAP = 4,                   -- Abstand zum Balken (Balkenrahmen ragt 2 px über, s. BORDER_INSET)
+    PAD_Y = 2,                 -- Kästchen ragt oben und unten so weit über den Balken (wie der Rahmen)
+    EDGE = 1,                  -- Rahmenstärke in px
+    BG = { 0, 0, 0, 0.85 },    -- Hintergrund
+    BORDER = { 0.4, 0.4, 0.4 },     -- normaler Gegner
+    ELITE = { 1, 0.82, 0 },         -- Elite und Weltboss: Goldrahmen
+    RARE = { 0.8, 0.8, 0.85 },      -- Selten und Selten-Elite: Silberrahmen
+    BOSS_TEXT = '??',               -- Boss oder Stufe unbekannt (-1)
+    BOSS_COLOR = { 1, 0.1, 0.1 },
+    FORMAT = '%d',
+  },
 }
 
 -- Aggro-Ziel am Mob (Symbols.lua, Anforderung L) -------------------------------------------
@@ -543,7 +560,7 @@ C.NEWS = {
   -- Versionen mit Kurzfassung (Texte NEWS_<Version> in den Locales), neueste zuerst
   HELP_ICON = 'Interface/Common/help-i',   -- Info-Symbol (blaues i) oben rechts (Tooltip: Entwickler)
   HELP_SIZE = 22, HELP_GAP = 0,
-  VERSIONS = { '0.8', '0.7', '0.6', '0.5.2', '0.5.1', '0.5', '0.4', '0.3', '0.2', '0.1' },
+  VERSIONS = { '0.9', '0.8', '0.7', '0.6', '0.5.2', '0.5.1', '0.5', '0.4', '0.3', '0.2', '0.1' },
   NOTE_COLOR = { 1, 0.45, 0.2 },  -- Hinweis einer Version (NEWS_<Version>_NOTE), z. B. "Spiel neu starten"
   DELAY = 2,                      -- Sekunden nach dem Login
   RETRY = 2,                      -- im Kampf / bei offenem Hinweis-Popup: erneut prüfen nach … s
@@ -696,7 +713,8 @@ C.PLATE_TABLE = {
     HEALTH_NUM = 8240,         -- Beispiel-Restleben als Zahl ("Leben in %" aus)
     THREAT = { green = 100, yellow = 92, red = 45, brown = 60, pull = 104, blue = 0, foreign = 80, grey = 0 },
     LEAD = 250,                -- Beispiel-Vorsprung (Tank: Vorsprung statt Aggro-%)
-    NAME_COLOR = { 1, 0.25, 0.2 },  -- Name im Nur-Name-Zustand (feindlich, wie im Spiel)
+    LEVEL = 62, LEVEL_CLASS = 'elite',  -- Beispiel-Mob-Stufe (I56): Elite, etwas über deiner Stufe
+    NAME_COLOR = { 1, 0.25, 0.2 },  -- Name der Vorschau (feindlich, wie im Spiel; mit und ohne Balken, B13)
   },
   SWATCH = 16,                 -- Größe eines Farbfelds
   SWATCH_BORDER = 1,           -- Rahmen ums Farbfeld
@@ -779,6 +797,8 @@ C.OPTIONS = {
     { type = 'section', label = 'SEC_OPTIONS' },
     { type = 'check', key = 'healthPct', label = 'OPT_HEALTH_PCT', tip = 'TIP_HEALTH_PCT' },
     { type = 'check', key = 'plateLead', label = 'OPT_PLATE_LEAD', tip = 'TIP_PLATE_LEAD' },
+    { type = 'check', key = 'plateLevel', label = 'OPT_PLATE_LEVEL', tip = 'TIP_PLATE_LEVEL' },
+    { type = 'check', key = 'castbarAll', label = 'OPT_CASTBAR_ALL', tip = 'TIP_CASTBAR_ALL' },
     { type = 'check', key = 'plateShared', label = 'OPT_PLATE_SHARED', tip = 'TIP_PLATE_SHARED' },
     { type = 'choice', key = 'plateDebuffs', label = 'OPT_PLATE_DEBUFFS', tip = 'TIP_PLATE_DEBUFFS',
       choices = C.DEBUFF_MODES, choiceLabels = C.DEBUFF_MODE_LABEL },

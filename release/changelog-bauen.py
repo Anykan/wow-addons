@@ -1,4 +1,5 @@
-"""Baut den kompletten Changelog (alle Versionen, neueste oben, DE/EN/ES/FR) für CurseForge.
+"""Baut den kompletten Changelog für CurseForge: je Version ein Block (neueste oben), darin alle
+Sprachen EN/DE/ES/FR – also 0.9 alle Sprachen, dann 0.8 alle Sprachen usw. (Nutzer 2026-12-14).
 
 Quelle sind dieselben Texte wie im Neuigkeiten-Fenster im Spiel (Locales/*.lua:
 NEWS_<Version>_NEW|CHANGED|FIXED, Punkte "Stichwort – Erklärung", Zeilen mit \\n getrennt)
@@ -17,7 +18,7 @@ NAME = 'Threat Wall Forever'
 DATES = {'0.1': '13.10.2026', '0.2': '17.10.2026', '0.3': '17.10.2026', '0.4': '18.10.2026',
          '0.5': '19.10.2026', '0.5.1': '19.10.2026',
          '0.5.2': '05.11.2026', '0.6': '06.11.2026', '0.7': '08.11.2026',
-         '0.8': '20.11.2026'}
+         '0.8': '20.11.2026', '0.9': '14.12.2026'}
 LANGS = [('enUS', '🇬🇧', 'English', 'en'), ('deDE', '🇩🇪', 'Deutsch', 'de'),
          ('esES', '🇪🇸', 'Español', 'es'), ('frFR', '🇫🇷', 'Français', 'fr')]
 SECTIONS = [('NEW', '#5fd35f', '✨'), ('CHANGED', '#6cb6ff', '🔧'), ('FIXED', '#f0a040', '🐞')]
@@ -37,23 +38,22 @@ def esc(s):
     return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 
+# Aufbau (Nutzer 2026-12-14): je Version ein Block, darin alle Sprachen – neueste Version oben
 out = [f'<h1 style="text-align:center;"><span style="color:{GOLD};">🛡️ {NAME} – Changelog</span></h1>',
-       '<p style="text-align:center;"><span style="font-size:28px;">'
-       + ' &nbsp; '.join(f'<a href="#{a}">{flag}</a>' for _, flag, _, a in LANGS) + '</span></p>',
        '<p style="text-align:center;"><span style="color:#5fd35f;">█████</span> <span style="color:#f0c040;">█████</span> '
        '<span style="color:#e8503f;">█████</span> <span style="color:#b07a3c;">█████</span> <span style="color:#5a9bff;">█████</span></p>']
-for code, flag, lang, anchor in LANGS:
-    L = texts(code)
-    en = texts('enUS')
-    get = lambda k: L.get(k) or en.get(k)
+en = texts('enUS')
+locs = {code: texts(code) for code, _, _, _ in LANGS}
+for v in versions:
+    key = 'NEWS_' + v.replace('.', '_')
+    date = DATES.get(v)
     out.append('<hr>')
-    out.append(f'<h2 id="{anchor}"><a name="{anchor}"></a><span style="color:{GOLD};">{flag} {lang}</span></h2>')
-    for v in versions:
-        key = 'NEWS_' + v.replace('.', '_')
-        head = esc(get('NEWS_VERSION').replace('%s', v))
-        date = DATES.get(v)
-        out.append(f'<h3><span style="color:{GOLD};">{head}</span>'
-                   + (f' <span style="color:#8a94a6;font-size:13px;">({date})</span>' if date else '') + '</h3>')
+    out.append(f'<h2 style="text-align:center;"><span style="color:{GOLD};">🛡️ {NAME} {v}</span>'
+               + (f' <span style="color:#8a94a6;font-size:13px;">({date})</span>' if date else '') + '</h2>')
+    for code, flag, lang, anchor in LANGS:
+        L = locs[code]
+        get = lambda k: L.get(k) or en.get(k)
+        out.append(f'<h3><span style="color:{GOLD};">{flag} {lang}</span></h3>')
         for sec, color, icon in SECTIONS:
             body = get(f'{key}_{sec}')
             if not body:
