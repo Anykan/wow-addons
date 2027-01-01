@@ -586,7 +586,7 @@ C.NEWS = {
   -- Versionen mit Kurzfassung (Texte NEWS_<Version> in den Locales), neueste zuerst
   HELP_ICON = 'Interface/Common/help-i',   -- Info-Symbol (blaues i) oben rechts (Tooltip: Entwickler)
   HELP_SIZE = 22, HELP_GAP = 0,
-  VERSIONS = { '1.0', '0.9', '0.8', '0.7', '0.6', '0.5.2', '0.5.1', '0.5', '0.4', '0.3', '0.2', '0.1' },
+  VERSIONS = { '1.0.1', '1.0', '0.9', '0.8', '0.7', '0.6', '0.5.2', '0.5.1', '0.5', '0.4', '0.3', '0.2', '0.1' },
   NOTE_COLOR = { 1, 0.45, 0.2 },  -- Hinweis einer Version (NEWS_<Version>_NOTE), z. B. "Spiel neu starten"
   DELAY = 2,                      -- Sekunden nach dem Login
   RETRY = 2,                      -- im Kampf / bei offenem Hinweis-Popup: erneut prüfen nach … s

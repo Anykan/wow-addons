@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: TWF Zielhilfe-Test
+## Notes: Prototyp: Gegner aus der Liste finden und anvisieren (Idee I59). Kein Teil von ThreatWall Forever.
+## Author: Anykan
+## Version: test1
+## OptionalDeps: ThreatWallForever
+## SavedVariables: TWFZielhilfeTestDB
+
+TWFZielhilfeTest.lua

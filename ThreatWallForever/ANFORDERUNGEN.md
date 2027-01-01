@@ -934,6 +934,11 @@ Hintergrund: Heil-Bedrohung geht auf **alle** Mobs im Kampf → Heiler ziehen be
 
 ## Bugs (offen)
 
+- **B17 Nacharbeiten zu B16 aus der Codex-Prüfung (2027-01-01, Lauf …-8f7d, alle niedrig) — OFFEN, für 1.1, Einbau erst auf Ansage:** F04 Symbol fährt beim Zielruf nicht mit dem Balken mit (war in 1.0 auch so; `orig` um denselben Versatz mitführen); F01 bei „aus“/gestapelt Anker zurückgeben und Hooks ruhen lassen; F02 Questie-Symbol eindeutiger erkennen; F03 `orig:SetSize` absichern, Maße erst nach Erfolg merken; F05 `twfAggroLine` ausschließen, seltener suchen.
+- **B16 Questie-Symbol an der Nameplate schwebt zu hoch (gemeldet 2027-01-01, Nutzer mit Bild) — ✅ VERÖFFENTLICHT mit 1.0.1 am 2027-01-01 (Nutzer: „Ja, beheben“), im Spiel bestätigt 2027-01-01 (Questie, Nutzer: „Ja, sitzt“):** `keepForeign`/`moveForeign` in Zielruf.lua. Erster Versuch im Spiel ohne Wirkung (2027-01-01): las `GetPoint`, das an Nameplates gesperrt ist. Zweiter Versuch: Anker beim `SetPoint` der anderen Addons merken, Questies ersten Anker aus dessen Einstellungen nehmen; im Nachbau mit gesperrtem `GetPoint` geprüft. Testfassung mit Messwerten wieder entfernt, im Spielordner liegt die Datei aus dem Repo. Grenze: nur Elemente, deren Elternrahmen die Nameplate ist; DBMs Nameplate-Symbole hängen an einem eigenen Rahmen und sind nicht erfasst.
+  - Ursache am Code gefunden, im Spiel noch nicht gegengeprüft: Der Zielruf macht alle Nameplates dauerhaft höher (`updateRoom`, `callUp` + `HEADROOM`), auch ohne gerufenen Gegner. Questie hängt sein Symbol an `LEFT` (halbe Höhe) der Nameplate, es rutscht also um die halbe Zusatzhöhe nach oben: Standard 90 → 60, Nutzer 120 → 75 (im Bild rund 80). Betrifft jedes Addon, das an Mitte/Seite/Oberkante der Nameplate ankert; nicht bei „Gestapelt“.
+  - Lösungsvorschlag: fremde Elemente, die direkt an der Nameplate ankern, auf einen eigenen Rahmen in Blizzards Originalmaß (unten an der Nameplate) umhängen; beim Ausschalten zurück. Questie selbst nicht ändern.
+  - Gegenprobe: „Gegner aus der Liste rufen“ außerhalb des Kampfs aus → Symbol sitzt wieder am Balken.
 - **B15 Zielruf: kleine Fehler aus der Codex-Prüfung (2027-01-01) — OFFEN, nächste Version, Einbau erst auf Ansage:**
   - F05 nachgestellt: Maus auf Zeile B, während A gerufen ist; läuft A ab, bleibt B klein. Eintrag in `shapes` auch für `hovered` behalten.
   - F02 nachgestellt: „Nach oben“ im Kampf verstellt, Kampf endet während des Rufs → Balken und Klickfläche auseinander. Nach `updateRoom` alle `shapes` mit `redo` neu setzen, `installHit` mit aktueller Verschiebung.
@@ -976,13 +981,16 @@ Hintergrund: Heil-Bedrohung geht auf **alle** Mobs im Kampf → Heiler ziehen be
    - Die **Versionsliste** (Inhaltsverzeichnis des Kapitels) geht auf einer **neuen Seite weiter**, wenn es zu viele Einträge für eine Seite werden. *(Umgesetzt 2026-11-20 in Buch.lua: Versionen beginnen auf neuer Seite, die Versionsliste läuft automatisch auf die nächste Seite weiter.)*
 2. **Addon mit dem Handbuch abgleichen:** Gibt es **neue Funktionen**, die im Buch nicht beschrieben sind? Verhält sich eine **Funktion anders**, als das Buch sagt? Fundstellen im Buch nachziehen (alle Sprachen), bevor das Paket gebaut wird.
 
+## Veröffentlichung 1.0.1 — am 2027-01-01 um 18:32 hochgeladen (CurseForge-Datei 10802992)
+- Inhalt: nur B16 (Questie-Symbol). Nutzer: „lad es hoch … 1.0.1“, erster Upload über `curseforge.py hochladen`. Codex-Prüfung …-8f7d ohne kritischen Fund, Nacharbeiten in B17. Spielordner = Paket. Commit + Tag `twf-v1.0.1` am 2027-01-01 auf GitHub (Nutzer: „die ganzen Commits machen“). TOC bleibt 1.0.1, bis die 1.1 beginnt (dann `1.1-dev`).
+
 ## Veröffentlichung 1.0 — vom Nutzer am 2027-01-01 bei CurseForge hochgeladen
 - Inhalt: **AS** (Zielruf), Fix **B14**. Paket `release/ThreatWallForever-1.0.zip` (37 Dateien), `release/ThreatWallForever-1.0-patchnotes.html`, Changelog komplett. TOC im Repo und Spielordner `1.0`.
 - **Spieltest 2027-01-01 (Nutzer):** Zielruf im Kampf, Einstellungen und `/reload` in Ordnung. Stufenfarbe mangels Gegner nicht getestet, Nutzer vertraut darauf.
 - **Codex-Prüfung 2027-01-01** (Lauf …-f50a): F01, F02, F03, F05, F06, F08 bestätigt, F04 als Absicherung, F07 abgelehnt. Nutzer 2027-01-01: „können wir erst mal so lassen“ → 1.0 geht ohne Korrekturen raus, siehe B15.
 - Allgemeiner Text über „Neu“ (Nutzer 2027-01-01): `NEWS_<Version>_INTRO`, Fenster + Kompendium + Changelog. Spielordner seit dem Upload gleich dem 1.0-Paket.
 - Neujahrsgruß neben „NEU“ im Neuigkeiten-Fenster (Nutzer 2027-01-01): `NEWS_<Version>_GREET`, nur solange die Version neu ist; Paket danach neu gebaut.
-- Hochladen macht der Nutzer selbst von Hand (2027-01-01). Danach Commit + Tag `twf-v1.0` auf Ansage, TOC → `1.1-dev`.
+- Hochladen macht der Nutzer selbst von Hand (2027-01-01). Commit 51da5c4d + Tag `twf-v1.0` am 2027-01-01 auf GitHub (nur TWF). TOC im Repo jetzt `1.1-dev`, im Spielordner `1.0`.
 
 ## Veröffentlichung 0.5.1 — fertig gebaut 2026-10-19 (Fix B3)
 - Paket `release/ThreatWallForever-0.5.1.zip`, Changelog `release/ThreatWallForever-0.5.1-patchnotes.html` (4 Sprachen), Eintrag im Neuigkeiten-Fenster. Tag `twf-v0.5.1`. Danach (auf Ansage) TOC → `0.6-dev`.

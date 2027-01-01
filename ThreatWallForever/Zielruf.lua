@@ -25,6 +25,8 @@ local pinnedUntil = 0
 local hoverRow               -- Listenzeile unter der Maus
 local shapes = {}            -- Nameplate -> { grow = 0..1, shift = 0..1 }
 local hits = setmetatable({}, { __mode = 'k' })   -- Nameplate -> eigener Rahmen der Klickfläche
+local origs = setmetatable({}, { __mode = 'k' })  -- Nameplate -> Rahmen in Blizzards Originalmaß
+local watched = setmetatable({}, { __mode = 'k' }) -- Elemente anderer Addons, deren Lage TWF hält
 local base, room, wanted     -- Größe der Nameplates: Blizzards Wert, zuletzt gesetzt, gewünscht
 local ready = false          -- erst nach Blizzards eigener Einrichtung (CALL.LOGIN_DELAY)
 local failSeen = {}          -- Debug-Hinweise nur einmal
@@ -139,6 +141,86 @@ local function same(a, b)
   return a and b and math.abs(a.w - b.w) <= CALL.SIZE_TOLERANCE and math.abs(a.h - b.h) <= CALL.SIZE_TOLERANCE
 end
 
+-- Andere Addons hängen ihre Symbole an die Nameplate (z. B. Questie an die halbe Höhe). Auf der
+-- höheren Nameplate säßen sie zu weit oben (B16): auf einen Rahmen im Originalmaß umhängen.
+-- Ohne Zusatzplatz ist er genau so groß wie die Nameplate, ein Zurückhängen ist also unnötig.
+-- GetPoint ist an Nameplates gesperrt, deshalb merkt sich TWF die Anker beim Setzen. Den ersten
+-- Anker eines neuen Symbols sieht es nicht; bei Questie kennt es ihn aus dessen Einstellungen.
+local settingForeign = false -- eigener Aufruf
+
+local function moveForeign(child, plate)
+  local orig, points = origs[plate], watched[child]
+  if not orig or (InCombatLockdown() and child:IsProtected()) then return end
+  settingForeign = true
+  try('Fremdes Symbol halten', function()
+    for point, a in pairs(points) do
+      if a.plate == plate and not a.done then
+        child:SetPoint(point, orig, a.relPoint, a.x, a.y)
+        a.done = true
+      end
+    end
+  end)
+  settingForeign = false
+end
+
+-- SetPoint(point [, relativeTo [, relativePoint]] [, x, y]) des anderen Addons merken
+local function noteAnchor(child, point, rel, relPoint, x, y)
+  if type(rel) == 'number' then rel, relPoint, x, y = nil, nil, rel, relPoint
+  elseif type(relPoint) == 'number' then relPoint, x, y = nil, relPoint, x end
+  local plate = child:GetParent()
+  if rel == nil then rel = plate end
+  if rel ~= plate then watched[child][point] = nil return end
+  watched[child][point] = { plate = plate, relPoint = relPoint or point, x = x or 0, y = y or 0 }
+  moveForeign(child, plate)
+end
+
+local function questieAnchor(child)
+  local profile = child.Icon and child.lastIcon and Questie and Questie.db and Questie.db.profile
+  if profile and ns.num(profile.nameplateX) and ns.num(profile.nameplateY) then
+    noteAnchor(child, 'LEFT', profile.nameplateX, profile.nameplateY)
+  end
+end
+
+local function isForeign(plate, child)
+  if child == plate.UnitFrame or child == plate.twfPlate or child == hits[plate] or child == origs[plate] then return false end
+  if child.IsForbidden and child:IsForbidden() then return false end
+  local name = child:GetName()
+  return not (name and issecurevariable(_G, name))   -- Blizzards eigene Rahmen nicht anfassen
+end
+
+local function watchForeign(plate, ...)
+  for i = 1, select('#', ...) do
+    local child = select(i, ...)
+    if watched[child] then
+      moveForeign(child, plate)   -- Addons verwenden ihre Symbole an anderen Nameplates wieder
+    elseif isForeign(plate, child) then
+      watched[child] = {}
+      -- Setzt das Addon sein Symbol neu, im selben Moment nachziehen (sonst flackert es)
+      hooksecurefunc(child, 'SetPoint', function(self, ...)
+        if not settingForeign then try('Fremden Anker merken', noteAnchor, self, ...) end
+      end)
+      hooksecurefunc(child, 'ClearAllPoints', function(self) wipe(watched[self]) end)
+      questieAnchor(child)
+    end
+  end
+end
+
+local function keepForeign(plate)
+  if not (base and room) then return end
+  local orig = origs[plate]
+  if not orig then
+    if same(base, room) then return end
+    orig = CreateFrame('Frame', nil, plate)
+    orig:SetPoint('BOTTOM', plate, 'BOTTOM')
+    origs[plate] = orig
+  end
+  if orig.w ~= base.w or orig.h ~= base.h then
+    orig.w, orig.h = base.w, base.h
+    orig:SetSize(base.w, base.h)
+  end
+  try('Fremde Symbole suchen', function() watchForeign(plate, plate:GetChildren()) end)
+end
+
 local function readSize()
   local ok, w, h = pcall(C_NamePlate.GetNamePlateSize)
   if ok and ns.num(w) and ns.num(h) then return { w = w, h = h } end
@@ -163,7 +245,10 @@ local function updateRoom()
     ns.dbg('CALL', ('Nameplate-Größe %d x %d (Blizzard %d x %d)'):format(want.w, want.h, base.w, base.h))
   end
   room = readSize() or now
-  for _, plate in ipairs(C_NamePlate.GetNamePlates(false) or {}) do fitContent(plate) end
+  for _, plate in ipairs(C_NamePlate.GetNamePlates(false) or {}) do
+    fitContent(plate)
+    keepForeign(plate)
+  end
 end
 
 -- Verschiebung, soweit der Platz gerade reicht
@@ -290,6 +375,7 @@ events:SetScript('OnEvent', function(_, event, unit)
     if plate then
       fitContent(plate)
       installHit(plate)      -- sofort: im Kampf nur jetzt erlaubt
+      C_Timer.After(0, function() keepForeign(plate) end)   -- wenn die anderen Addons fertig sind
     end
   elseif event == 'NAME_PLATE_UNIT_REMOVED' then
     -- Nameplates werden wiederverwendet: sauber zurücklassen
@@ -314,7 +400,10 @@ local function onTick()
   if pinned and GetTime() > pinnedUntil then release('Zeit abgelaufen') end
   if not enabled() then release('ausgeschaltet') return end
   -- außerhalb des Kampfs nachholen, was beim Erscheinen nicht ging
-  for _, plate in ipairs(C_NamePlate.GetNamePlates(false) or {}) do installHit(plate) end
+  for _, plate in ipairs(C_NamePlate.GetNamePlates(false) or {}) do
+    installHit(plate)
+    keepForeign(plate)
+  end
 end
 
 ns.RegisterModule('Zielruf', {
