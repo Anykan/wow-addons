@@ -348,15 +348,31 @@ local function buildSlider(parent, opt, y)
     value:SetText(valueText(v))
     afterChange(opt, v)
   end)
-  slider:SetPoint('BOTTOMLEFT')
-  slider:SetPoint('BOTTOMRIGHT')
+  local hover = { row, slider }
+  -- opt.steps: Knöpfe - und + links und rechts, je Klick ein Schritt
+  if opt.steps then
+    local function button(text, point, dir)
+      local btn = ns.makeFlatButton(row, text, S.STEP_BUTTON_W)
+      btn:SetPoint(point)
+      btn:SetScript('OnClick', function()
+        slider:SetValue(math.max(opt.min, math.min(opt.max, getValue(opt) + dir * opt.step)))
+      end)
+      hover[#hover + 1] = btn
+      return btn
+    end
+    slider:SetPoint('LEFT', button('-', 'BOTTOMLEFT', -1), 'RIGHT', S.TEXT_GAP, 0)
+    slider:SetPoint('RIGHT', button('+', 'BOTTOMRIGHT', 1), 'LEFT', -S.TEXT_GAP, 0)
+  else
+    slider:SetPoint('BOTTOMLEFT')
+    slider:SetPoint('BOTTOMRIGHT')
+  end
 
   local function update()
     local v = getValue(opt)
     slider.setQuiet(v)
     value:SetText(valueText(v))
   end
-  for _, f in ipairs({ row, slider }) do
+  for _, f in ipairs(hover) do
     f:SetScript('OnEnter', function(self) showTip(self, opt) end)
     f:SetScript('OnLeave', hideTip)
   end
@@ -418,6 +434,19 @@ local function buildSound(parent, opt, y)
   return y - S.ROW_H
 end
 
+-- Grauer Hinweistext unter Optionen (z. B. Zielruf: vorher einen Gegner anvisieren)
+local function buildHint(parent, opt, y)
+  local fs = parent:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
+  fs:SetPoint('TOPLEFT', D.PADDING, y)
+  fs:SetPoint('RIGHT', parent, 'RIGHT', -D.PADDING, 0)
+  fs:SetJustifyH('LEFT')
+  fs:SetJustifyV('TOP')
+  fs:SetWordWrap(true)
+  fs:SetHeight(S.HINT_H)
+  fs:SetText(L[opt.label])
+  return y - S.HINT_H
+end
+
 -- Leerer Platz, damit gleiche Optionen in mehreren Spalten auf einer Höhe stehen
 local function buildSpacer(_, _, y)
   return y - S.ROW_H
@@ -464,6 +493,7 @@ local BUILDERS = {
   stackpreview = buildStackPreview,
   section = buildSection,
   spacer = buildSpacer,
+  hint = buildHint,
   check = buildCheck,
   role = buildRole,
   choice = buildChoice,

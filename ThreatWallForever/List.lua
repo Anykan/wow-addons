@@ -1,8 +1,8 @@
 --[[
   List.lua — die Zeilen im TWF-Fenster und der regelmäßige Neuaufbau (refresh).
 
-  Zeilen sind einfache, nicht-sichere Buttons: nur Anzeige und Tooltip, kein
-  Klick-zum-Anvisieren. Sie werden nach Position wiederverwendet wie in einer
+  Zeilen sind einfache, nicht-sichere Buttons: Anzeige, Tooltip und Zielruf (Zielruf.lua:
+  Klick holt den Balken des Gegners nach vorn), kein direktes Anvisieren. Sie werden nach Position wiederverwendet wie in einer
   normalen dynamischen Liste und bei jedem refresh() neu gefüllt und
   positioniert – bei nicht-sicheren Frames ist das auch im Kampf erlaubt.
 ]]
@@ -46,6 +46,9 @@ local function rowTooltip(row)
       GameTooltip:AddLine(L.TT_DPS_GREEN, unpack(TC.green))
     end
   end
+  if ns.callEnabled() and not ns.state.testMode then
+    GameTooltip:AddLine(e.plateUnit and L.TT_CALL or L.TT_CALL_NONE, unpack(C.WHITE))
+  end
   GameTooltip:Show()
 end
 
@@ -56,8 +59,9 @@ local function buildRow(i)
   local frame = ns.frame
   local row = CreateFrame('Button', nil, frame.body)
   row:EnableMouse(true)
-  row:SetScript('OnEnter', function(self) rowTooltip(self) end)
-  row:SetScript('OnLeave', function() GameTooltip:Hide() end)
+  row:SetScript('OnEnter', function(self) rowTooltip(self) ns.callHover(self) end)
+  row:SetScript('OnLeave', function() GameTooltip:Hide() ns.callHover(nil) end)
+  row:SetScript('OnClick', function(self) if self.entry then ns.callUnit(self.entry.plateUnit) end end)
 
   row.bar = ns.makeCastBar(row)
   row.bar:SetPoint('TOPLEFT', ROW.BAR_INSET, -ROW.BAR_INSET)
@@ -92,6 +96,9 @@ local function buildRow(i)
   row.glow = ns.createGlow(row, ROW.GLOW)
   -- über den Balken legen, sonst verdeckt dessen Rahmengrafik die Oberkante (Bug B8)
   row.glow:SetFrameLevel(row.bar:GetFrameLevel() + ROW.GLOW.LEVEL)
+  -- Rahmen um die Zeile des gerufenen Gegners (Zielruf)
+  row.callGlow = ns.createGlow(row, C.CALL.ROW_GLOW)
+  row.callGlow:SetFrameLevel(row.bar:GetFrameLevel() + C.CALL.ROW_GLOW.LEVEL)
 
   ns.rows[i] = row
   return row
@@ -190,6 +197,7 @@ local function drawRow(row, e)
   -- Dein Ziel: über UnitIsUnit erkannt (der Schlüssel ist bei geheimer GUID der
   -- Nameplate-Token, nicht mehr `target`; Bug B2)
   setTargetHighlight(row, ns.db.highlightTarget and e.isTarget)
+  ns.setGlow(row.callGlow, ns.isCalledUnit(e.plateUnit))
   row:Show()
 end
 
@@ -233,7 +241,8 @@ function ns.refresh()
         local okT, isTarget = pcall(UnitIsUnit, t.unit, 'target')
         list[#list + 1] = { name = t.name, color = t.shownColor, markIndex = t.markIndex, unit = t.unit,
           isTarget = t.fresh and okT and ns.plain(isTarget) == true,
-          symbol = ns.symbolFor(t.unit), hp = t.hp, hpMax = t.hpMax, fresh = t.fresh, track = t }
+          symbol = ns.symbolFor(t.unit), hp = t.hp, hpMax = t.hpMax, fresh = t.fresh, track = t,
+          plateUnit = t.plateUnit }
       end
     end
     table.sort(list, function(a, b)

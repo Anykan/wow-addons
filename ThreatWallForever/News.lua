@@ -84,11 +84,19 @@ local function fillContent(welcome, lastSeen)
     end
     local isNew = not welcome and (seenIdx and i < seenIdx or (not seenIdx and i == 1))
     local head = hex(C.TITLE_COLOR) .. string.format(L.NEWS_VERSION, v) .. '|r'
-    if isNew then head = head .. '  ' .. hex(NW.NEW_COLOR) .. L.NEWS_NEW .. '|r' end
+    if isNew then
+      head = head .. '  ' .. hex(NW.NEW_COLOR) .. L.NEWS_NEW .. '|r'
+      -- Gruß neben "NEU", nur solange die Version neu ist (z. B. Neujahr bei 1.0)
+      local greet = L[newsKey(v, 'GREET')]
+      if greet then head = head .. '  ' .. hex(C.TITLE_COLOR) .. greet .. '|r' end
+    end
     y = addLine(head, NW.FONT_TITLE, y)
     -- Hinweis direkt unter dem Kopf, auffällig (z. B. "Spiel komplett neu starten" bei 0.6)
     local note = L[newsKey(v, 'NOTE')]
     if note then y = addLine(hex(NW.NOTE_COLOR) .. note .. '|r', NW.FONT_TEXT, y, NW.HEAD_GAP) end
+    -- Allgemeiner Text vor den Abschnitten (z. B. warum es den Zielruf gibt, 1.0)
+    local intro = L[newsKey(v, 'INTRO')]
+    if intro then y = addLine(kw .. intro .. '|r', NW.FONT_TEXT, y, NW.HEAD_GAP) end
     for _, sec in ipairs(NW.SECTIONS) do
       local text = L[newsKey(v, sec.key)]
       if text then

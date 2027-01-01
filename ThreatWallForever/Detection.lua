@@ -315,6 +315,7 @@ function ns.collect()
   local seen = {}
   local seenUnits = {}   -- Token der schon aufgenommenen Gegner ohne lesbare GUID (B2)
   local plates           -- Nameplate-Token, erst bei Bedarf ermittelt
+  local plateUnits = {}  -- Schlüssel -> Nameplate-Token des Gegners (für den Zielruf, AS)
 
   for _, unit in ipairs(ns.candidateUnits()) do
     -- Fremde Mobs (andere Gruppe) sind kein Problem für dich: nicht in die Liste (Anforderung U)
@@ -341,6 +342,7 @@ function ns.collect()
           ns.dbg('MERGED', 'Doppelte Zeile zusammengeführt: ' .. unit .. ' = ' .. key)
         end
       end
+      if unit:find('^nameplate') then plateUnits[key] = unit end
       -- Mehrere Token (dein Ziel, eine Nameplate, das Ziel eines Mitspielers …)
       -- können auf denselben Gegner zeigen. Nur der erste in diesem Durchlauf
       -- zählt, damit ein späterer, unvollständigerer Wert keinen guten
@@ -410,6 +412,7 @@ function ns.collect()
   end
 
   for key, t in pairs(tracked) do
+    t.plateUnit = plateUnits[key]
     if not seen[key] then
       t.fresh = false       -- Token zeigt evtl. auf einen anderen Gegner: Werte nicht auffrischen
       if t.shownColor then

@@ -18,7 +18,7 @@ NAME = 'Threat Wall Forever'
 DATES = {'0.1': '13.10.2026', '0.2': '17.10.2026', '0.3': '17.10.2026', '0.4': '18.10.2026',
          '0.5': '19.10.2026', '0.5.1': '19.10.2026',
          '0.5.2': '05.11.2026', '0.6': '06.11.2026', '0.7': '08.11.2026',
-         '0.8': '20.11.2026', '0.9': '14.12.2026'}
+         '0.8': '20.11.2026', '0.9': '14.12.2026', '1.0': '01.01.2027'}
 LANGS = [('enUS', '🇬🇧', 'English', 'en'), ('deDE', '🇩🇪', 'Deutsch', 'de'),
          ('esES', '🇪🇸', 'Español', 'es'), ('frFR', '🇫🇷', 'Français', 'fr')]
 SECTIONS = [('NEW', '#5fd35f', '✨'), ('CHANGED', '#6cb6ff', '🔧'), ('FIXED', '#f0a040', '🐞')]
@@ -54,6 +54,12 @@ for v in versions:
         L = locs[code]
         get = lambda k: L.get(k) or en.get(k)
         out.append(f'<h3><span style="color:{GOLD};">{flag} {lang}</span></h3>')
+        note = get(f'{key}_NOTE')
+        if note:  # z. B. "Spiel neu starten", wie im Neuigkeiten-Fenster
+            out.append(f'<p><strong><span style="color:#ff7333;">⚠️ {esc(note)}</span></strong></p>')
+        intro = get(f'{key}_INTRO')
+        if intro:  # allgemeiner Text vor den Abschnitten
+            out.append(f'<p>{esc(intro)}</p>')
         for sec, color, icon in SECTIONS:
             body = get(f'{key}_{sec}')
             if not body:

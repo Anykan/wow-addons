@@ -57,6 +57,7 @@ end
 -- Buchschlüssel, deren Text es in TWF schon gibt (kein BOOK_-Text, nichts doppelt übersetzen)
 local ALIAS = {
     CUSTOM_ALERT = "SEC_ALERT",
+    CUSTOM_CALL = "SEC_CALL",
     CUSTOM_DISPLAY = "SEC_DISPLAY",
     CUSTOM_TOOLS = "SEC_TOOLS",
     O_ALERT_GROUP = "OPT_ALERT_GROUP_ONLY",
@@ -72,6 +73,7 @@ local ALIAS = {
     O_EDGE = "OPT_EDGE_FLASH",
     O_HEALTH_PCT = "OPT_HEALTH_PCT",
     O_HIGHLIGHT = "MENU_HIGHLIGHT",
+    O_LIST_CALL = "OPT_LIST_CALL",
     O_LIST_LEAD = "OPT_LIST_LEAD",
     O_LIST_THREAT = "OPT_LIST_THREAT",
     O_LOCK = "MENU_LOCK",
@@ -470,6 +472,7 @@ local function VersionBlocks(v)
     local key = "NEWS_" .. v:gsub("%.", "_")
     local blocks = { { kind = "head", text = L("NEWS_VERSION"):format(v) } }
     if Has(key .. "_NOTE") then blocks[#blocks + 1] = { kind = "note", text = L(key .. "_NOTE") } end
+    if Has(key .. "_INTRO") then blocks[#blocks + 1] = { kind = "intro", text = L(key .. "_INTRO") } end
     for _, sec in ipairs(PATCH_SECTIONS) do
         if Has(key .. "_" .. sec.key) then
             blocks[#blocks + 1] = { kind = "sec", text = L("NEWS_SEC_" .. sec.key), color = sec.color }
@@ -528,6 +531,8 @@ local function RenderBlock(p, b)
         p:H(b.text)
     elseif b.kind == "note" then
         p:P(b.text, { 0.62, 0.18, 0.08 }, 11)
+    elseif b.kind == "intro" then
+        p:P(b.text, nil, 11)
     elseif b.kind == "sec" then
         local fs = Text(p.f, HFONT, 14, b.color, PAD, p.y, TW)
         fs:SetText(b.text)
@@ -1235,6 +1240,8 @@ chapters = {
             B.Opts({ "ALERT_GROUP", "SOUND", "SOUND_PICK", "SOUND_CHANNEL", "EDGE", "EDGE_COLOR", "ALERT_TEST" })
             B.H2("CUSTOM_DISPLAY")
             B.Opts({ "TWF_PLATES", "SYMBOL_MARKS", "SHOW_ALL", "PLATE_OVERLAP", "STACK_GAP" })
+            B.H2("CUSTOM_CALL")
+            B.Opts({ "LIST_CALL", "CALL_SHIFT" })
             B.H2("CUSTOM_PLATES")
             -- alles im Reiter Nameplates braucht die TWF-Nameplates
             B.Tip("CUSTOM_NEEDS_PLATES")

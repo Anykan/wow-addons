@@ -30,6 +30,7 @@ local _, ns = ...
 local C = ns.Config
 local N = C.NAMEPLATES
 local LV = N.LVL
+local CALL = C.CALL
 
 local fallbackWarned = false   -- Debug-Hinweis "Lebensleiste nicht gefunden" nur einmal
 local threatSecretSeen = false -- Debug-Hinweis "Aggro-% geheim" nur einmal
@@ -222,15 +223,29 @@ local function createPlate(parent)
   return p
 end
 
--- Kästchen füllen: Text, Textfarbe, Rahmenfarbe (Spiel und Vorschau)
-local function paintLevel(p, level, class)
+-- Stufenfarbe wie in Blizzards Zielrahmen (B14): das Spiel nennt die Schwierigkeit des Gegners.
+-- Nicht lesbar oder ohne Einheit (Vorschau): aus der Stufe berechnen.
+local function levelColor(level, unit)
+  local byDifficulty = GetDifficultyColor or (DifficultyUtil and DifficultyUtil.GetDifficultyColor)
+  if unit and byDifficulty and C_PlayerInfo and C_PlayerInfo.GetContentDifficultyCreatureForPlayer then
+    local ok, difficulty = pcall(C_PlayerInfo.GetContentDifficultyCreatureForPlayer, unit)
+    if ok and ns.num(difficulty) then
+      local c = byDifficulty(difficulty)
+      if c then return c end
+    end
+  end
+  return GetCreatureDifficultyColor and GetCreatureDifficultyColor(level)
+end
+
+-- Kästchen füllen: Text, Textfarbe, Rahmenfarbe (Spiel und Vorschau, dort ohne unit)
+local function paintLevel(p, level, class, unit)
   local lv = p.lvl
   if level == nil or level < 0 or class == 'worldboss' then
     lv.text:SetText(LV.BOSS_TEXT)
     lv.text:SetTextColor(unpack(LV.BOSS_COLOR))
   else
     lv.text:SetFormattedText(LV.FORMAT, level)
-    local c = GetCreatureDifficultyColor and GetCreatureDifficultyColor(level)
+    local c = levelColor(level, unit)
     if c then lv.text:SetTextColor(c.r, c.g, c.b) else lv.text:SetTextColor(unpack(C.WHITE)) end
   end
   local b = LV.BORDER
@@ -259,7 +274,7 @@ local function fillLevel(p, unit)
     end
     return
   end
-  paintLevel(p, plainLevel, plainClass)
+  paintLevel(p, plainLevel, plainClass, unit)
 end
 
 local function getPlate(nameplate)
@@ -272,10 +287,28 @@ local function getPlate(nameplate)
 end
 
 -- Auf Blizzards Lebensleiste legen (Klickfläche + Zauberleiste sitzt darunter)
+-- Der gerufene Gegner (Zielruf.lua) ist größer, verschoben und liegt vorn. Größer wird der Balken
+-- über versetzte Ecken; SetScale vergrößert nur Schrift und Rahmen.
 local function place(p, nameplate, uf)
   p:ClearAllPoints()
   local hb = uf and (uf.healthBar or uf.HealthBar)
-  if hb then
+  local grow, x, y = ns.callShape(nameplate)
+  local called = grow > 0 or x ~= 0 or y ~= 0
+  if called or p.twfCalled then
+    p.twfCalled = called
+    p:SetScale(1 + CALL.GROW_TEXT * grow)
+    -- Nur der eigene Balken: Blizzards Nameplates umzusortieren ist im Kampf gesperrt
+    if called and not p.twfStrata then
+      local ok, strata = pcall(p.GetFrameStrata, p)
+      p.twfStrata = ok and ns.plain(strata) or CALL.STRATA_NORMAL
+    end
+    p:SetFrameStrata(called and CALL.STRATA or p.twfStrata)
+  end
+  if hb and called then
+    local s = 1 + CALL.GROW_TEXT * grow
+    p:SetPoint('TOPLEFT', hb, 'TOPLEFT', (x - CALL.GROW_X * grow) / s, (y + CALL.GROW_Y * grow) / s)
+    p:SetPoint('BOTTOMRIGHT', hb, 'BOTTOMRIGHT', (x + CALL.GROW_X * grow) / s, (y - CALL.GROW_Y * grow) / s)
+  elseif hb then
     p:SetAllPoints(hb)
   else
     p:SetPoint('CENTER', nameplate, 'CENTER')
@@ -516,11 +549,11 @@ local function update(nameplate, targetPlate)
   local p = getPlate(nameplate)
   place(p, nameplate, uf)
   -- "Balken zeigen" aus (Standard bei "Außer Kampf", Anforderung N/V): nur der Name.
-  -- Dein Ziel bekommt immer einen Balken.
-  if not (cfg.show or isTarget) then
+  -- Dein Ziel und der gerufene Gegner (Zielruf) bekommen immer einen Balken.
+  if not (cfg.show or isTarget or ns.isCalled(nameplate)) then
     -- Gleiche Schrift und Stelle wie bei der vollen TWF-Nameplate, Farbe wie im Spiel.
     p.bar:Hide()
-    p:SetAlpha(1)
+    p:SetAlpha(ns.callAlpha(nameplate, 1))
     p:SetIgnoreParentAlpha(N.NAME_ONLY_FULL_ALPHA)
     placeName(p, true)
     fillName(p, unit, true)
@@ -536,7 +569,7 @@ local function update(nameplate, targetPlate)
   p.bar:Show()
   -- Deckkraft setzt TWF selbst, Blizzards Abdunkeln zählt nicht
   p:SetIgnoreParentAlpha(true)
-  p:SetAlpha(barAlpha(nameplate, isTarget, cfg))
+  p:SetAlpha(ns.callAlpha(nameplate, barAlpha(nameplate, isTarget, cfg)))
   ns.setGlowColor(p.alarm, cfg.frame)
   ns.setGlow(p.alarm, cfg.blink)
   setColor(p, cfg.color)
@@ -575,6 +608,13 @@ local function updateAll()
     lastForbidden = forbidden
     ns.dbg('NAMEPLATES', 'Gesperrte Nameplates (nicht ausblendbar): ' .. forbidden)
   end
+end
+
+ns.updatePlates = updateAll
+
+-- Nur Lage und Größe neu setzen (Bewegung beim Zielruf, jedes Bild)
+function ns.replacePlate(nameplate)
+  if nameplate.twfPlate then place(nameplate.twfPlate, nameplate, nameplate.UnitFrame) end
 end
 
 -- Modus aus: alles zurück auf Blizzard-Original

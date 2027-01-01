@@ -41,6 +41,7 @@ C.CODES = {
   BAR = '024',           -- Debug: Fokus-/Ziel-Leiste (andocken, Symbole)
   VERSION = '025',       -- Debug: Versionscheck (gesendet)
   BOOK = '026',          -- Debug: Kompendium (Seite läuft über)
+  CALL = '027',          -- Zielruf (gerufen, beendet, Platz der Nameplates)
 }
 
 -- Gespeicherte Einstellungen (SavedVariables): Standardwerte -----------------------
@@ -96,6 +97,9 @@ C.DEFAULTS = {
   plateLevel = true,         -- Mob-Stufe im Kästchen rechts am Balken (I56, Spieler-Wunsch 2026-12-02)
   castbarAll = false,        -- an = Blizzards Zauberleiste an allen Gegnern mit Balken, aus = nur am Ziel (I57)
   listLead = true,           -- Tank-Modus: Vorsprung statt Aggro-% in der Liste (Anforderung Z); Standard an seit 0.5.2
+  listCall = true,           -- Zielruf: Gegner aus der Liste nach vorn holen (Anforderung AS)
+  callUp = 90,               -- … so weit rückt der gerufene Balken nach oben (0–170)
+  callSide = 0,              -- … und zur Seite (− links, + rechts, bis 160)
   plateStackGap = 1.8,       -- Abstand gestapelter Nameplates (Spiel-Variable nameplateOverlapV, Nutzer 2026-11-20)
   plateOverlap = 'default',  -- überlappende Nameplates: 'default' | 'stack' (Spiel-Variable) (I31/I32, Nutzer 2026-11-20)
   plateShared = true,        -- an = eine Tabelle für alle Modi, aus = je eine für Tank/DD/Heal (Anforderung V)
@@ -547,6 +551,28 @@ C.VERSIONCHECK = {
   REPLY_MIN = 1, REPLY_MAX = 5,  -- s: Antwort an ältere Versionen zufällig verzögert
 }
 
+-- Zielruf (Zielruf.lua, Anforderung AS) --------------------------------------------------------
+
+C.CALL = {
+  HOLD = 5,                    -- Sekunden, die ein Zeilenklick hält
+  SPEED = 8,                   -- Bewegung: 1/8 Sekunde bis zur vollen Größe bzw. Verschiebung
+  GROW_X = 28, GROW_Y = 7,     -- so weit wächst der Balken je Seite (px)
+  GROW_TEXT = 0.35,            -- Schrift und Rahmen wachsen um diesen Anteil
+  DIM = 0.25,                  -- Deckkraft der übrigen Balken, solange ein Gegner gerufen ist
+  STRATA = 'HIGH',             -- Ebene des gerufenen Balkens (MEDIUM reichte im Prototyp nicht)
+  STRATA_NORMAL = 'BACKGROUND', -- Rückfall, falls die normale Ebene geheim ist
+  UP_MAX = 170, SIDE_MAX = 160, STEP = 10,  -- Regler in den Einstellungen
+  MAX_W = 512, MAX_H = 256,    -- größte Nameplate, die das Spiel erlaubt (seit 03.11.2026)
+  HEADROOM = 30,               -- Platz über dem verschobenen Balken (Name, Klickfläche)
+  SIZE_TOLERANCE = 1,          -- Abweichung, ab der eine Nameplate-Größe als geändert gilt (Rundung)
+  LOGIN_DELAY = 2,             -- Sekunden nach dem Login: Blizzard richtet die Größe zuerst ein
+  SAY_GAP = 5,                 -- Mindestabstand des Hinweises "erst einen Gegner anvisieren"
+  -- Klickfläche um die Lebensleiste (px): normal wie bei Blizzard, gerufen passend zum großen Balken
+  HIT = { SIDE = 10, TOP = 19, BOTTOM = 5 },
+  HIT_CALLED = { SIDE = 34, TOP = 25, BOTTOM = 11 },
+  ROW_GLOW = { COLOR = { 1, 0.82, 0 }, EDGE = 2, INSET = 0, LEVEL = 4, ALPHA_FROM = 1, ALPHA_TO = 0.6, DURATION = 0.5 },
+}
+
 -- Fenster "Was ist neu?" (News.lua, Anforderung AF) ------------------------------------------
 
 C.NEWS = {
@@ -560,7 +586,7 @@ C.NEWS = {
   -- Versionen mit Kurzfassung (Texte NEWS_<Version> in den Locales), neueste zuerst
   HELP_ICON = 'Interface/Common/help-i',   -- Info-Symbol (blaues i) oben rechts (Tooltip: Entwickler)
   HELP_SIZE = 22, HELP_GAP = 0,
-  VERSIONS = { '0.9', '0.8', '0.7', '0.6', '0.5.2', '0.5.1', '0.5', '0.4', '0.3', '0.2', '0.1' },
+  VERSIONS = { '1.0', '0.9', '0.8', '0.7', '0.6', '0.5.2', '0.5.1', '0.5', '0.4', '0.3', '0.2', '0.1' },
   NOTE_COLOR = { 1, 0.45, 0.2 },  -- Hinweis einer Version (NEWS_<Version>_NOTE), z. B. "Spiel neu starten"
   DELAY = 2,                      -- Sekunden nach dem Login
   RETRY = 2,                      -- im Kampf / bei offenem Hinweis-Popup: erneut prüfen nach … s
@@ -643,6 +669,8 @@ C.SETTINGS = {
   THUMB_W = 10, THUMB_H = 16,  -- Griff des Schiebereglers
   TRACK_COLOR = { 0.25, 0.25, 0.28, 1 },
   VALUE_W = 44,                -- Breite der Prozentanzeige
+  STEP_BUTTON_W = 20,          -- Knöpfe - und + neben einem Schieberegler (steps = true)
+  HINT_H = 40,                 -- Höhe eines Hinweistextes unter Optionen (drei Zeilen)
   PERCENT = 100,               -- Schieberegler-Wert ×100 = Prozentanzeige
   -- Reiter (0.3): alle Reiter in derselben Fenstergröße, nur der Inhalt wechselt
   TABS = {
@@ -743,6 +771,7 @@ C.ALPHA_POPUP = {
 -- key:    gespeicherte Einstellung (db) · state: Laufzeit-Zustand (ns.state) statt db
 -- label/tip: Schlüssel in Locales.lua · action: Funktion in ns, die der Knopf aufruft
 -- min/max/step: Schieberegler-Bereich (Anzeige ×100 als Prozent; count = true zeigt die Zahl selbst)
+-- steps:  true = Knöpfe - und + neben dem Schieberegler · 'hint' = grauer Hinweistext (label)
 -- keepBelow/keepAbove: anderer Schlüssel, der mitgezogen wird, damit min ≤ max bleibt
 C.OPTIONS = {
   -- Reiter "Allgemein": was für ganz TWF gilt
@@ -780,6 +809,15 @@ C.OPTIONS = {
     { type = 'stackpreview', showIf = { fn = function() return ns.cvarOn(C.PLATE_STACK_CVAR) end } },
     { type = 'slider', key = 'plateStackGap', label = 'OPT_STACK_GAP', tip = 'TIP_STACK_GAP', min = 1, max = 2.5, step = 0.1,
       showIf = { fn = function() return ns.cvarOn(C.PLATE_STACK_CVAR) end } },
+    -- Zielruf (Nutzer 2026-12-31): Gegner aus der Liste nach vorn holen; Verschiebung nur, wenn nicht gestapelt
+    { type = 'section', label = 'SEC_CALL' },
+    { type = 'check', key = 'listCall', label = 'OPT_LIST_CALL', tip = 'TIP_LIST_CALL' },
+    { type = 'slider', key = 'callUp', label = 'OPT_CALL_UP', tip = 'TIP_CALL_UP', min = 0, max = C.CALL.UP_MAX, step = C.CALL.STEP,
+      count = true, steps = true, showIf = { fn = function() return ns.callShiftable() end } },
+    { type = 'slider', key = 'callSide', label = 'OPT_CALL_SIDE', tip = 'TIP_CALL_SIDE', min = -C.CALL.SIDE_MAX, max = C.CALL.SIDE_MAX, step = C.CALL.STEP,
+      count = true, steps = true, showIf = { fn = function() return ns.callShiftable() end } },
+    { type = 'hint', label = 'HINT_CALL_PREVIEW', showIf = { fn = function() return ns.callShiftable() end } },
+    { type = 'hint', label = 'HINT_CALL_STACKED', showIf = { fn = function() return ns.callEnabled() and not ns.callShiftable() end } },
 
     { type = 'column' },
     { type = 'section', label = 'SEC_TOOLS' },

@@ -12,9 +12,9 @@
   Beide lesen denselben Wert (UnitDetailedThreatSituation, Status 0–3);
   nur die Farbzuordnung ist umgedreht.
 
-  Zeilen sind einfache, nicht-sichere Buttons: nur Anzeige und Tooltip, kein
-  Klick-zum-Anvisieren aus der Liste (nameplateN-Token lassen sich nicht anvisieren).
-  Anvisiert wird über die TWF-Nameplates, die auf Blizzards Klickfläche liegen.
+  Zeilen sind einfache, nicht-sichere Buttons: Direkt aus der Liste anvisieren geht nicht
+  (nameplateN-Token sind kein erlaubtes Ziel). Ein Klick ruft den Gegner nach vorn (Zielruf.lua),
+  anvisiert wird über die TWF-Nameplates, die auf Blizzards Klickfläche liegen.
 
   Dieser Client liefert im Kampf teils "geheime" Werte, die man anzeigen, aber
   nicht vergleichen darf. Ist ein Wert geheim, wird der Gegner in diesem
